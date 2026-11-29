@@ -42,7 +42,7 @@ def main():
     model=TransUNet3D(base_channels=args.base_channels,embed_dim=args.embed_dim,depth=args.depth,heads=args.heads,dropout=args.dropout).to(device)
     groups=param_groups_lrd(model,args.weight_decay,args.layer_decay)
     optimizer=torch.optim.AdamW(groups,lr=args.lr)
-    scaler=torch.cuda.amp.GradScaler(enabled=args.amp and device.type=='cuda')
+    scaler=torch.amp.GradScaler('cuda', enabled=args.amp and device.type == 'cuda')
     start=0; best=0.0
     if args.resume:
         ckpt=load_checkpoint(args.resume,model,optimizer,device); start=ckpt['epoch']+1; best=ckpt.get('best_dice',0.0)

@@ -17,7 +17,7 @@ def train_one_epoch(model, loader, optimizer, scaler, device, epoch, args, write
     for step,batch in enumerate(loader):
         x=batch['image'].to(device, non_blocking=True); y=batch['mask'].to(device, non_blocking=True)
         use_amp=args.amp and device.type=='cuda'
-        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+        with torch.amp.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
             logits=model(x)
             bce=torch.nn.functional.binary_cross_entropy_with_logits(logits,y)
             dloss=soft_dice_loss(logits,y)
