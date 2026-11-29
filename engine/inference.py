@@ -2,7 +2,7 @@ import torch
 import torch.nn.functional as F
 
 @torch.no_grad()
-def sliding_window_logits(model, volume, roi_size=(96,128,128), overlap=0.5, device='cuda'):
+def sliding_window_logits(model, volume, roi_size=(64,64,64), overlap=0.5, device='cuda'):
     """Predict one full [1,1,D,H,W] volume, blending overlapping windows."""
     assert volume.ndim == 5 and volume.shape[0] == 1
     _, _, d, h, w = volume.shape

@@ -16,7 +16,7 @@ def parse_args():
     p.add_argument('--data_path',default='./data'); p.add_argument('--output_dir',default='./outputs/run1')
     p.add_argument('--epochs',type=int,default=300); p.add_argument('--batch_size',type=int,default=1)
     p.add_argument('--accum_iter',type=int,default=1); p.add_argument('--num_workers',type=int,default=2)
-    p.add_argument('--roi_size',type=int,nargs=3,default=[96,128,128])
+    p.add_argument('--roi_size',type=int,nargs=3,default=[64,64,64])
     p.add_argument('--base_channels',type=int,default=24); p.add_argument('--embed_dim',type=int,default=192)
     p.add_argument('--depth',type=int,default=4); p.add_argument('--heads',type=int,default=6); p.add_argument('--dropout',type=float,default=0.0)
     p.add_argument('--lr',type=float,default=2e-4); p.add_argument('--min_lr',type=float,default=1e-6)

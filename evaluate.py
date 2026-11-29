@@ -10,7 +10,7 @@ from engine.metrics import dice_score
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--data_path',default='./data'); p.add_argument('--checkpoint',default='./outputs/run1/best.pth')
     p.add_argument('--split',default='test',choices=['val','test']); p.add_argument('--output_csv',default='./outputs/patient_dice.csv')
-    p.add_argument('--roi_size',type=int,nargs=3,default=[96,128,128]); p.add_argument('--overlap',type=float,default=.5)
+    p.add_argument('--roi_size',type=int,nargs=3,default=[64,64,64]); p.add_argument('--overlap',type=float,default=.5)
     p.add_argument('--intensity_mode',choices=['zscore','ct','none'],default='zscore'); p.add_argument('--threshold',type=float,default=.5)
     a=p.parse_args(); device=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     ck=torch.load(a.checkpoint,map_location=device,weights_only=False); cfg=ck.get('args',{})

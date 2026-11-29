@@ -7,7 +7,7 @@ from engine.inference import sliding_window_logits
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--input_dir',required=True); p.add_argument('--checkpoint',required=True)
-    p.add_argument('--output_dir',default='./outputs/predictions'); p.add_argument('--roi_size',type=int,nargs=3,default=[96,128,128])
+    p.add_argument('--output_dir',default='./outputs/predictions'); p.add_argument('--roi_size',type=int,nargs=3,default=[64,64,64])
     p.add_argument('--overlap',type=float,default=.5); p.add_argument('--threshold',type=float,default=.5)
     p.add_argument('--intensity_mode',choices=['zscore','ct','none'],default='zscore'); a=p.parse_args()
     dev=torch.device('cuda' if torch.cuda.is_available() else 'cpu'); ck=torch.load(a.checkpoint,map_location=dev,weights_only=False); cfg=ck.get('args',{})

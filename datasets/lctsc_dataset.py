@@ -58,7 +58,7 @@ class LCTSCNPZDataset(Dataset):
     or image and mask/label. Training returns fixed-size random 3D crops.
     Validation returns each complete patient volume (batch_size must be 1).
     """
-    def __init__(self, data_path, split='train', roi_size=(96,128,128),
+    def __init__(self, data_path, split='train', roi_size=(64,64,64),
                  augment=True, intensity_mode='zscore', foreground_probability=0.7):
         self.data_path = os.path.join(data_path, split) if os.path.isdir(os.path.join(data_path, split)) else data_path
         self.files = sorted(glob.glob(os.path.join(self.data_path, '*.npz')))

@@ -8,7 +8,7 @@ from engine.inference import sliding_window_logits
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--npz',required=True); p.add_argument('--checkpoint',required=True)
-    p.add_argument('--output',default='./outputs/overlay.png'); p.add_argument('--roi_size',type=int,nargs=3,default=[96,128,128]); p.add_argument('--overlap',type=float,default=.5)
+    p.add_argument('--output',default='./outputs/overlay.png'); p.add_argument('--roi_size',type=int,nargs=3,default=[64,64,64]); p.add_argument('--overlap',type=float,default=.5)
     a=p.parse_args(); dev=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     ck=torch.load(a.checkpoint,map_location=dev,weights_only=False); cfg=ck.get('args',{})
     model=TransUNet3D(base_channels=cfg.get('base_channels',24),embed_dim=cfg.get('embed_dim',192),depth=cfg.get('depth',4),heads=cfg.get('heads',6)).to(dev)
