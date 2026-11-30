@@ -47,7 +47,7 @@ def main():
     if args.resume:
         ckpt=load_checkpoint(args.resume,model,optimizer,device); start=ckpt['epoch']+1; best=ckpt.get('best_dice',0.0)
     writer=SummaryWriter(os.path.join(args.output_dir,'tensorboard'))
-    csv_path=os.path.join(args.output_dir,'history.csv')
+    csv_path=os.path.join(args.output_dir,'history_st_ep19.csv')
     write_header=not os.path.exists(csv_path)
     with open(csv_path,'a',newline='') as f:
         log=csv.writer(f)
