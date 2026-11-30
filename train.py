@@ -51,13 +51,37 @@ def main():
     write_header=not os.path.exists(csv_path)
     with open(csv_path,'a',newline='') as f:
         log=csv.writer(f)
-        if write_header: log.writerow(['epoch','lr','train_loss','val_patient_mean_dice'])
+        if write_header:
+            log.writerow([
+                'epoch',
+                'lr',
+                'train_loss',
+                'train_dice',
+                'val_patient_mean_dice'
+                ])
         for epoch in range(start,args.epochs):
             lr=adjust_learning_rate(optimizer,epoch,args)
             train_stats=train_one_epoch(model,train_loader,optimizer,scaler,device,epoch,args,writer)
             val_stats=evaluate(model,val_loader,device,args,epoch,writer)
-            score=val_stats['dice']; print(f"Epoch {epoch+1}/{args.epochs} | lr={lr:.2e} | loss={train_stats['loss']:.4f} | patient Dice={score:.4f}")
-            log.writerow([epoch+1,lr,train_stats['loss'],score]); f.flush()
+            
+            score = val_stats['dice']
+            
+            print(
+                f"Epoch {epoch+1}/{args.epochs} | "
+                f"lr={lr:.2e} | "
+                f"Train Loss={train_stats['loss']:.4f} | "
+                f"Train Dice={train_stats['dice']:.4f} | "
+                f"Val Dice={score:.4f}",
+                flush=True
+            )
+
+            log.writerow([
+                epoch + 1,
+                lr,
+                train_stats['loss'],
+                train_stats['dice'],
+                score])
+            f.flush()
             save_checkpoint(os.path.join(args.output_dir,'last.pth'),model,optimizer,epoch,best,args)
             if score>best:
                 best=score; save_checkpoint(os.path.join(args.output_dir,'best.pth'),model,optimizer,epoch,best,args)

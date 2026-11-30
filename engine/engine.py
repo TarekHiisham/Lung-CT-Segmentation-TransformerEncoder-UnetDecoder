@@ -11,26 +11,80 @@ def soft_dice_loss(logits, target, eps=1e-6):
     return 1-((2*inter+eps)/(denom+eps)).mean()
 
 
+
 def train_one_epoch(model, loader, optimizer, scaler, device, epoch, args, writer=None):
-    model.train(); total=0.0; steps=0
+    model.train()
+
+    total_loss = 0.0
+    total_dice = 0.0
+    steps = 0
+
     optimizer.zero_grad(set_to_none=True)
-    for step,batch in enumerate(loader):
-        x=batch['image'].to(device, non_blocking=True); y=batch['mask'].to(device, non_blocking=True)
-        use_amp=args.amp and device.type=='cuda'
-        with torch.amp.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
-            logits=model(x)
-            bce=torch.nn.functional.binary_cross_entropy_with_logits(logits,y)
-            dloss=soft_dice_loss(logits,y)
-            loss=(args.bce_weight*bce + args.dice_weight*dloss) / args.accum_iter
+
+    for step, batch in enumerate(loader):
+        x = batch['image'].to(device, non_blocking=True)
+        y = batch['mask'].to(device, non_blocking=True)
+
+        use_amp = args.amp and device.type == 'cuda'
+
+        with torch.autocast(
+            device_type=device.type,
+            dtype=torch.float16,
+            enabled=use_amp
+        ):
+            logits = model(x)
+
+            bce = torch.nn.functional.binary_cross_entropy_with_logits(
+                logits, y
+            )
+            dloss = soft_dice_loss(logits, y)
+
+            loss = (
+                args.bce_weight * bce +
+                args.dice_weight * dloss
+            ) / args.accum_iter
+
+        # Calculate hard Dice on the training batch
+        with torch.no_grad():
+            pred = torch.sigmoid(logits) >= args.threshold
+            target = y >= 0.5
+
+            dims = (1, 2, 3, 4)
+            intersection = (pred & target).sum(dim=dims)
+            denominator = pred.sum(dim=dims) + target.sum(dim=dims)
+
+            dice = (
+                2.0 * intersection.float() + 1e-6
+            ) / (denominator.float() + 1e-6)
+
+            total_dice += dice.mean().item()
+
         scaler.scale(loss).backward()
-        if (step+1)%args.accum_iter==0 or step+1==len(loader):
+
+        if (step + 1) % args.accum_iter == 0 or step + 1 == len(loader):
             scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip_grad)
-            scaler.step(optimizer); scaler.update(); optimizer.zero_grad(set_to_none=True)
-        total += float(loss.item())*args.accum_iter; steps += 1
-    avg=total/max(steps,1)
-    if writer: writer.add_scalar('train/loss',avg,epoch)
-    return {'loss':avg}
+            torch.nn.utils.clip_grad_norm_(
+                model.parameters(), args.clip_grad
+            )
+            scaler.step(optimizer)
+            scaler.update()
+            optimizer.zero_grad(set_to_none=True)
+
+        total_loss += loss.item() * args.accum_iter
+        steps += 1
+
+    avg_loss = total_loss / max(steps, 1)
+    avg_dice = total_dice / max(steps, 1)
+
+    # Save training metrics to TensorBoard
+    if writer:
+        writer.add_scalar('train/loss', avg_loss, epoch)
+        writer.add_scalar('train/dice', avg_dice, epoch)
+
+    return {
+        'loss': avg_loss,
+        'dice': avg_dice
+    }
 
 @torch.no_grad()
 def evaluate(model, loader, device, args, epoch=0, writer=None):
