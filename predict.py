@@ -1,7 +1,7 @@
 """Run full-volume prediction on image-only NPZ files and save binary masks."""
 import argparse, os, glob
 import numpy as np, torch
-from models.transunet3d import TransUNet3D
+from LCTSC_3D_TransUNet.model_tranunet import TransUNet3D
 from datasets.lctsc_dataset import _normalize
 from engine.inference import sliding_window_logits
 

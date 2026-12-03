@@ -69,15 +69,14 @@ class LungCT(Dataset):
             with np.load(file_path) as data:
                 voxel = np.asarray(data['image'], dtype=np.float32)
                 mask  = np.zeros(data['image'].shape, dtype=np.uint8)
-                for c, i in category_ids.items():
-                    mask[data[c]>0] = i
+                mask[(data['Lung_L'] > 0) | (data['Lung_R'] > 0)] = 1
+                
         except Exception as e:
             print(e)
             print(file_path)
 
         if self.split=='train':
-            selected_mask = np.random.choice(list(category_ids.values())).astype(np.int8)
-            c = np.mean(np.where(mask==selected_mask), axis=1).round().astype(int)
+            c = np.mean(np.where(mask==1), axis=1).round().astype(int)
             
             if np.random.rand() < 0.7:
                 shift_range = np.min(self.shift)
@@ -94,4 +93,5 @@ class LungCT(Dataset):
         
         voxel = torch.from_numpy(voxel)
         mask = torch.from_numpy(mask).float()
+
         return voxel, mask
