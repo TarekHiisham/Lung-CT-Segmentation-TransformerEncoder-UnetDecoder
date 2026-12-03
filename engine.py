@@ -120,7 +120,7 @@ def evaluate(data_loader, model, device):
     # switch to evaluation mode
     for voxel, mask in metric_logger.log_every(data_loader, 50, header):
 
-        voxel = voxel.to(device, non_blocking=True).unsqeeze(1)
+        voxel = voxel.to(device, non_blocking=True).unsqueeze(1)
         mask = mask.to(device, non_blocking=True).unsqueeze(1)
 
         # compute output
