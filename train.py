@@ -4,7 +4,7 @@ import torch
 from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 from models.transunet3d import TransUNet3D
-from datasets.lctsc_dataset import LCTSCNPZDataset
+from datasets.datasets import build_voxel_mask_pair_dataset
 from engine.engine import train_one_epoch, evaluate
 from util.lr_sched import adjust_learning_rate
 from util.lr_decay import param_groups_lrd
@@ -34,8 +34,11 @@ def main():
     args=parse_args(); args.roi_size=tuple(args.roi_size); args.amp=not args.no_amp
     seed_everything(args.seed); os.makedirs(args.output_dir,exist_ok=True)
     device=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    train_ds=LCTSCNPZDataset(args.data_path,'train',args.roi_size,True,args.intensity_mode,args.foreground_probability)
-    val_ds=LCTSCNPZDataset(args.data_path,'val',args.roi_size,False,args.intensity_mode)
+
+    # Dataset Builder
+    train_ds=build_voxel_mask_pair_dataset(split='train', args=args)
+    val_ds=build_voxel_mask_pair_dataset(split='val', args=args)
+    
     train_loader=DataLoader(train_ds,batch_size=args.batch_size,shuffle=True,num_workers=args.num_workers,
                             pin_memory=device.type=='cuda',drop_last=False,persistent_workers=args.num_workers>0)
     val_loader=DataLoader(val_ds,batch_size=1,shuffle=False,num_workers=0)
