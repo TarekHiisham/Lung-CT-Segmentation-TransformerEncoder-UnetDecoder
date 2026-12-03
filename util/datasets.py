@@ -33,8 +33,8 @@ class Augmentation(object):
 
     def __call__(self, image, mask):
 
-        image = image.numpy().copy()
-        mask = mask.numpy().copy()
+        image = image.copy()
+        mask = mask.copy()
 
         # 1. Random Flip
         for axis in range(3):
