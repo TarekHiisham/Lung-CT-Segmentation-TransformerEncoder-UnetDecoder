@@ -16,7 +16,7 @@ class LungCT(Dataset):
         data_dir,
         split,
         transform = None,
-        shift = (10, 25),
+        shift = (10, 30),
         sample_size=(64, 64, 64),
         replica=32
     ):
@@ -44,10 +44,6 @@ class LungCT(Dataset):
         h1 = ch - ph // 2
         w1 = cw - pw // 2
 
-        d2 = d1 + pd
-        h2 = h1 + ph
-        w2 = w1 + pw
-
         # Keep patch inside volume boundaries
         d1 = max(0, min(d1, D - pd))
         h1 = max(0, min(h1, H - ph))
@@ -68,20 +64,27 @@ class LungCT(Dataset):
         try:
             with np.load(file_path) as data:
                 voxel = np.asarray(data['image'], dtype=np.float32)
+
+                lung_l = np.asarray(data['Lung_L']) > 0
+                lung_r = np.asarray(data['Lung_R']) > 0
+                lungs = [lung_l, lung_r]
+
                 mask  = np.zeros(data['image'].shape, dtype=np.uint8)
-                mask[(data['Lung_L'] > 0) | (data['Lung_R'] > 0)] = 1
+                mask[(lung_l > 0) | (lung_r > 0)] = 1
                 
         except Exception as e:
-            print(e)
-            print(file_path)
+            raise RuntimeError(f"Error loading {file_path}: {e}") from e
 
         if self.split=='train':
-            c = np.mean(np.where(mask==1), axis=1).round().astype(int)
-            
-            if np.random.rand() < 0.7:
-                shift_range = np.min(self.shift)
-            else:
-                shift_range = np.max(self.shift)
+            order = np.random.permutation(2)
+
+            selected_lung = next(
+                (lungs[i] for i in order if np.any(lungs[i])),
+                None
+            )
+
+            c = np.mean(np.where(selected_lung), axis=1).round().astype(int)
+            shift_range = np.random.choice(self.shift, p=[0.7, 0.3])
 
             shift = np.random.randint(-shift_range, shift_range+1, size=3)
             c = c + shift
