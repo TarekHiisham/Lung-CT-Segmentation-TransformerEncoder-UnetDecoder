@@ -135,7 +135,6 @@ def evaluate(data_loader, model, device):
 
     # gather the stats from all processes
     metric_logger.synchronize_between_processes()
-    print('* dice {dice.global_avg:.3f} loss {losses.global_avg:.3f}'
-          .format(dice=metric_logger.dice))
+    print('* dice {dice.global_avg:.3f}'.format(dice=metric_logger.dice))
 
     return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
