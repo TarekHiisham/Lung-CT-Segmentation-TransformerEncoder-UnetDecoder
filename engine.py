@@ -36,7 +36,7 @@ def train_one_epoch(model: torch.nn.Module, criterion: dict,
         voxel = voxel.to(device, non_blocking=True).unsqueeze(1)
         mask = mask.to(device, non_blocking=True).unsqueeze(1)
 
-        with torch.amp.autocast('cuda', enabled=False):
+        with torch.amp.autocast('cuda', enabled=True):
             logits = model(voxel)
 
             loss_vox = criterion_vox(logits, mask)
@@ -105,7 +105,7 @@ def evaluate(data_loader, model, device):
         mask = mask.unsqueeze(1).float()        # mask on the Cpu
 
         # compute output
-        with torch.amp.autocast('cuda', enabled=False):
+        with torch.amp.autocast('cuda', enabled=True):
             logits = sliding_window_inference(inputs=voxel, roi_size=(64, 64, 64),
                                               sw_batch_size=8,
                                               predictor=model, overlap=0.5, mode='gaussian',

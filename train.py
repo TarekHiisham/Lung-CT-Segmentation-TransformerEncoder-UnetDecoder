@@ -60,6 +60,7 @@ def get_args_parser():
     # Dataset parameters
     parser.add_argument('--data_path', default='Data', type=str,
                         help='dataset path')
+    parser.add_argument('--points_path', default='/content/points', type=str)
 
     parser.add_argument('--output_dir', default='./output/',
                         help='path where to save, empty for no saving')
