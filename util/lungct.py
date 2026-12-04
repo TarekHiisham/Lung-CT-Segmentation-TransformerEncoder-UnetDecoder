@@ -99,7 +99,6 @@ class LungCT(Dataset):
 
                 lung_l = np.asarray(data['Lung_L']) > 0
                 lung_r = np.asarray(data['Lung_R']) > 0
-                lungs = [lung_l, lung_r]
 
                 mask  = np.zeros(data['image'].shape, dtype=np.uint8)
                 mask[(lung_l > 0) | (lung_r > 0)] = 1
@@ -108,8 +107,7 @@ class LungCT(Dataset):
             raise RuntimeError(f"Error loading {file_path}: {e}") from e
 
         if self.split == 'train':
-            lung_id = np.random.randint(2)          # 0 = left, 1 = right
-            c = self._pick_center((idx, lung_id), lungs[lung_id])
+            c = self._pick_center(idx, mask)
             voxel = self._crop(voxel, c, self.sample_size, pad_value=-1000)
             mask = self._crop(mask, c, self.sample_size)
 
