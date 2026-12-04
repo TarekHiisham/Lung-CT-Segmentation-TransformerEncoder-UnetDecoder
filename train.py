@@ -144,6 +144,7 @@ def main(args):
         pin_memory=args.pin_mem,
         drop_last=True,
         prefetch_factor=2,
+        persistent_workers=True
     )
 
     data_loader_val = torch.utils.data.DataLoader(
