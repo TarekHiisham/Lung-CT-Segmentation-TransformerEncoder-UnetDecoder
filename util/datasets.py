@@ -1,11 +1,6 @@
-import torch
-from scipy import ndimage
-from scipy.spatial.transform import Rotation
-
 from .lungct import LungCT
 
 import numpy as np
-import torch
 from scipy import ndimage
 from scipy.spatial.transform import Rotation
 

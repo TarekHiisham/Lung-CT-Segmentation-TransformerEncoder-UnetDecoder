@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 import torch
+import monai
 import torch.backends.cudnn as cudnn
 from torch.utils.tensorboard import SummaryWriter
 
@@ -20,7 +21,6 @@ from util.misc import NativeScalerWithGradNormCount as NativeScaler
 import model_tranunet
 
 from engine import train_one_epoch, evaluate
-from engine import DiceLoss
 
 def get_args_parser():
     parser = argparse.ArgumentParser('TransformerU-Net', add_help=False)
@@ -188,7 +188,8 @@ def main(args):
     loss_scaler = NativeScaler()
 
     vox_criterion = torch.nn.BCEWithLogitsLoss()
-    dice_criterion = DiceLoss()
+    dice_criterion = monai.losses.DiceLoss(include_background=True,
+                                           sigmoid=True, batch=True)
     
     print("voxel_criterion = %s" % str(vox_criterion))
     print("dice_criterion = %s" % str(dice_criterion))

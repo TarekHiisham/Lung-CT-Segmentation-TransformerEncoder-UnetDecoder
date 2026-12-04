@@ -1,32 +1,13 @@
 import math
 import sys
 from typing import Iterable
-from metrics import dice_score
-from inference import sliding_window_logits
+from monai.metrics import DiceMetric
+from monai.inferers import sliding_window_inference
 import torch
-import torch.nn.functional as F
 
 import util.misc as misc
 import util.lr_sched as lr_sched
 
-class DiceLoss(torch.nn.Module):
-    def __init__(self, smooth=1e-6):
-        super().__init__()
-        self.smooth = smooth
-
-    def forward(self, predict, target):
-
-        predict = torch.sigmoid(predict)
-
-        predict = predict.reshape(predict.shape[0], -1)
-        target = target.reshape(target.shape[0], -1).float()
-
-        intersection = (predict * target).sum(dim=1)
-        denominator = (predict.pow(2).sum(dim=1) + target.pow(2).sum(dim=1))
-
-        dice = (2 * intersection + self.smooth) / (denominator + self.smooth)
-
-        return 1 - dice.mean()
 
 def train_one_epoch(model: torch.nn.Module, criterion: dict,
                     data_loader: Iterable, optimizer: torch.optim.Optimizer,
@@ -39,7 +20,6 @@ def train_one_epoch(model: torch.nn.Module, criterion: dict,
     print_freq = 20
     criterion_vox = criterion['vox_criterion']
     criterion_dice = criterion['dice_criterion']
-
     accum_iter = args.accum_iter
 
     optimizer.zero_grad()
@@ -62,11 +42,9 @@ def train_one_epoch(model: torch.nn.Module, criterion: dict,
             loss_vox = criterion_vox(logits, mask)
             loss_dice = criterion_dice(logits, mask)
             
-            loss = 0.5*loss_vox + loss_dice
+            loss = 0.4*loss_vox + loss_dice
 
         loss_value = loss.item()
-
-        dice = dice_score(logits, mask)
 
         if not math.isfinite(loss_value):
             print("Loss is {}, stopping training".format(loss_value))
@@ -86,8 +64,6 @@ def train_one_epoch(model: torch.nn.Module, criterion: dict,
 
         metric_logger.update(loss_vox=loss_vox.item())
         metric_logger.update(loss_dice=loss_dice.item())
-
-        metric_logger.update(dice=dice)
 
         min_lr = 10.
         max_lr = 0.
@@ -115,20 +91,31 @@ def train_one_epoch(model: torch.nn.Module, criterion: dict,
 def evaluate(data_loader, model, device):
 
     metric_logger = misc.MetricLogger(delimiter="  ")
+    dice_score = DiceMetric(include_background=True,   
+                                reduction="mean",
+                                get_not_nans=False,
+                                ignore_empty=True)
     header = 'Test:'
 
     # switch to evaluation mode
+    model.eval()
     for voxel, mask in metric_logger.log_every(data_loader, 50, header):
 
         voxel = voxel.to(device, non_blocking=True).unsqueeze(1)
-        mask = mask.to(device, non_blocking=True).unsqueeze(1)
+        mask = mask.unsqueeze(1).float()        # mask on the Cpu
 
         # compute output
         with torch.amp.autocast('cuda', enabled=False):
+            logits = sliding_window_inference(inputs=voxel, roi_size=(64, 64, 64),
+                                              sw_batch_size=8,
+                                              predictor=model, overlap=0.5, mode='gaussian',
+                                              padding_mode="constant", sw_device='cuda', device="cpu")
+                                              
+        preds = (torch.sigmoid(logits) > 0.5).float()
+        dice_score(y_pred=preds, y=mask)
 
-            logits = sliding_window_logits(model, voxel)
-
-        dice = dice_score(logits, mask)
+        dice = dice_score.aggregate().item()                 
+        dice_score.reset()
 
         batch_size = voxel.shape[0]
         metric_logger.meters['dice'].update(dice, n=batch_size)

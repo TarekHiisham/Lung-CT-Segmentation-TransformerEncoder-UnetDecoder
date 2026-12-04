@@ -34,6 +34,12 @@ class LungCT(Dataset):
         self.shift = shift
         self.sample_size = sample_size
         self.replica = replica
+    @staticmethod
+    def _normalize(image, lb=-1000.0, hb=600.0):
+        HU_MIN, HU_MAX = lb, hb, 
+        image = np.clip(image, HU_MIN, HU_MAX)
+        image = (image - HU_MIN) / (HU_MAX - HU_MIN)
+        return image
     
     @staticmethod
     def _crop(voxel, center, sample_size):
@@ -78,10 +84,7 @@ class LungCT(Dataset):
         if self.split=='train':
             order = np.random.permutation(2)
 
-            selected_lung = next(
-                (lungs[i] for i in order if np.any(lungs[i])),
-                None
-            )
+            selected_lung = next((lungs[i] for i in order if np.any(lungs[i])), None)
 
             c = np.mean(np.where(selected_lung), axis=1).round().astype(int)
             shift_range = np.random.choice(self.shift, p=[0.7, 0.3])
@@ -94,7 +97,7 @@ class LungCT(Dataset):
         if self.transform:
             voxel, mask = self.transform(voxel, mask)
         
-        voxel = torch.from_numpy(voxel)
+        voxel = torch.from_numpy(self._normalize(voxel))
         mask = torch.from_numpy(mask).float()
 
         return voxel, mask
