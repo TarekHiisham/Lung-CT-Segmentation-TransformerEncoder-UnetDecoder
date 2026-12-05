@@ -190,8 +190,7 @@ def main(args):
     loss_scaler = NativeScaler()
 
     vox_criterion = torch.nn.BCEWithLogitsLoss()
-    dice_criterion = monai.losses.DiceLoss(include_background=True,
-                                           sigmoid=True, batch=True)
+    dice_criterion = monai.losses.DiceLoss(squared_pred=True, sigmoid=True, batch=True)
     
     print("voxel_criterion = %s" % str(vox_criterion))
     print("dice_criterion = %s" % str(dice_criterion))

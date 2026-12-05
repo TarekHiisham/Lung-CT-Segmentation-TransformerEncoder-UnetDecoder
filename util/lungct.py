@@ -6,10 +6,9 @@ from torch.utils.data import Dataset
 
 
 class LungCT(Dataset):
-    """Reads arrays prepared by prepare_data.py: <name>_image.npy and <name>_mask.npy."""
 
     def __init__(self, data_dir, split, points_dir=None, transform=None,
-                 shift=(10, 30), sample_size=(64, 64, 64), replica=32):
+                 shift=(10, 30), sample_size=(64, 64, 64), replica=40):
         sub = os.path.join(data_dir, split)
         self.data_path = sub if os.path.isdir(sub) else data_dir
         self.files = sorted(glob.glob(os.path.join(self.data_path, '*_image.npy')))
@@ -36,7 +35,7 @@ class LungCT(Dataset):
         return (image - lb) / (hb - lb)
 
     def _pick_center(self, idx, shape):
-        mode = np.random.choice(3, p=[0.45, 0.45, 0.1])    # lung, border, random
+        mode = np.random.choice(3, p=[0.47, 0.47, 0.06])    # lung, border, random
         if mode < 2:
             pts = self.points[idx][mode]
             c = pts[np.random.randint(len(pts))]

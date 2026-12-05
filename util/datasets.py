@@ -103,7 +103,7 @@ class Augmentation(object):
 
 def build_voxel_mask_pair_dataset(split, args):
     if split == 'train':
-        transform = Augmentation(p_flip=0.3, p_shift=0.3, p_rot=0.3, p_noise=0.3, shift_range=5, rotation_range=8, noise_std=20)
+        transform = Augmentation(p_flip=0.3, p_shift=0.0, p_rot=0.3, p_noise=0.3, shift_range=5, rotation_range=8, noise_std=20)
         return LungCT(args.data_path, points_dir=args.points_path,
                       split=split, transform=transform, shift=(10, 30), sample_size=(64, 64, 64))
     elif split == 'val':
