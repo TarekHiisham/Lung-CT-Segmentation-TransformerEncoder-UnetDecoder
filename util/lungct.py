@@ -35,7 +35,7 @@ class LungCT(Dataset):
         return (image - lb) / (hb - lb)
 
     def _pick_center(self, idx, shape):
-        mode = np.random.choice(3, p=[0.3, 0.6, 0.2])    # lung, border, random
+        mode = np.random.choice(3, p=[0.3, 0.6, 0.1])    # lung, border, random
         if mode < 2:
             pts = self.points[idx][mode]
             c = pts[np.random.randint(len(pts))]
