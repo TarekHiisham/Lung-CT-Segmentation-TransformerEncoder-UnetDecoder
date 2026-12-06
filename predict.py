@@ -6,7 +6,7 @@ import os
 import numpy as np
 import torch
 from monai.inferers import sliding_window_inference
-from monai.metrics import compute_dice, compute_hausdorff_distance
+from monai.metrics import compute_dice
 from scipy import ndimage
 
 from model_tranunet import TransUNet3D
@@ -34,7 +34,7 @@ def load_model(path, device, heads=None):
 
 @torch.no_grad()
 def predict_volume(model, image, device, args):
-    x = np.ascontiguousarray(LungCT._normalize(image), dtype=np.float32)   # same as training
+    x = np.ascontiguousarray(LungCT._normalize(image), dtype=np.float32)   
     x = torch.from_numpy(x)[None, None]                                    # [1,1,D,H,W]
     logits = sliding_window_inference(
         inputs=x, roi_size=tuple(args.roi_size), sw_batch_size=args.sw_batch_size,
@@ -93,18 +93,16 @@ def main():
         pred_t = torch.from_numpy(mask)[None, None].float()
         gt_t = torch.from_numpy(gt)[None, None].float()
         dice = compute_dice(pred_t, gt_t, include_background=True).item()
-        hd95 = compute_hausdorff_distance(pred_t, gt_t, include_background=True,
-                                          percentile=95).item()
-        rows.append((name, dice, hd95))
-        print(f'{name}: dice={dice:.4f} hd95={hd95:.2f} voxels')
+        rows.append((name, dice))
+        print(f'{name}: dice={dice:.4f}')
 
     if rows:
         with open(os.path.join(args.output_dir, 'metrics.csv'), 'w', newline='') as f:
             w = csv.writer(f)
-            w.writerow(['case', 'dice', 'hd95_voxels'])
+            w.writerow(['case', 'dice'])
             w.writerows(rows)
         values = np.array([r[1:] for r in rows], dtype=float)
-        for i, label in enumerate(['dice', 'hd95 (voxels)']):
+        for i, label in enumerate(['dice']):
             v = values[np.isfinite(values[:, i]), i]
             if len(v):
                 print(f'mean {label}: {v.mean():.4f} +/- {v.std():.4f}  (n={len(v)}/{len(rows)})')

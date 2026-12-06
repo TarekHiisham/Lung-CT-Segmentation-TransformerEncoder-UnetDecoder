@@ -42,7 +42,7 @@ def train_one_epoch(model: torch.nn.Module, criterion: dict,
             loss_vox = criterion_vox(logits, mask)
             loss_dice = criterion_dice(logits, mask)
             
-            loss = 0.8*loss_vox + loss_dice
+            loss = loss_vox + loss_dice
 
         loss_value = loss.item()
 
