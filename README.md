@@ -16,7 +16,7 @@ Take a look at this repository: https://github.com/AI-For-Experimental-And-Appli
 
 This is a 3D adaptation of the ViT encoder / U-Net skip-decoder pattern. It is not a pretrained model; all weights are initialized and learned from scratch. The convolutional skip pathway is retained to preserve local anatomical detail while attention models longer-range context.
 
-## 3. Install and train
+## 3. Training Model
 
 ```bash
 !python train.py --data_path /content/dataset \
